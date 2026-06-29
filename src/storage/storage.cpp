@@ -139,6 +139,11 @@ std::vector<std::string> Storage::tableNames() const {
 // Called after any change (create / insert / delete) so the file on disk
 // always matches what's in memory.
 void Storage::saveTable(const Table& table, const std::string& dataDir) {
+    // Make sure the data directory exists first: ofstream will NOT create a
+    // missing folder, it would just silently fail to open the file. create_
+    // directories() makes the whole path (and does nothing if it already exists).
+    std::filesystem::create_directories(dataDir);
+
     // Open (or create) the table's .bin file for writing in binary mode. binary
     // means "write the bytes exactly as given" — no text translation.
     std::ofstream out(filePathFor(dataDir, table.name), std::ios::binary);
