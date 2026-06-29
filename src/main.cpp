@@ -22,7 +22,7 @@ int main() {
 
     while (true) {
         // Print the prompt and read one line of input from the user.
-        std::cout << "db> ";
+        std::cout << "mini_db> ";
         if (!std::getline(std::cin, line)) break;  // stop on Ctrl-D / end of input
 
         if (line.empty()) continue;  // ignore blank lines
