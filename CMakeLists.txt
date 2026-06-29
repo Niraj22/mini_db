@@ -35,3 +35,13 @@ target_include_directories(lexer_demo PRIVATE src)
 # ---------------------------------------------------------------------------
 add_executable(storage_demo tools/storage_demo.cpp src/storage/storage.cpp)
 target_include_directories(storage_demo PRIVATE src)
+
+# ---------------------------------------------------------------------------
+# executor_demo: a driver that exercises the EXECUTOR stage on its own. It
+# builds Statements by hand (skipping the lexer/parser) and runs them through
+# the Executor against a Storage, so it needs the executor and storage sources.
+# The parser/lexer headers it includes are header-only here (no parser or lexer
+# functions are called), so their .cpp files are not required to link.
+# ---------------------------------------------------------------------------
+add_executable(executor_demo tools/executor_demo.cpp src/executor/executor.cpp src/storage/storage.cpp)
+target_include_directories(executor_demo PRIVATE src)

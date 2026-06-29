@@ -25,6 +25,8 @@ compile_commands.json   # keep if you use clangd; delete this line if so
 data/*.bin
 # but keep the empty folder in git
 !data/.gitkeep
+# scratch dir created by executor_demo at runtime
+executor_demo_data/
 
 # ── macOS ─────────────────────────────────────────────────────
 .DS_Store
