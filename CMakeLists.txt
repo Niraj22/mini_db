@@ -19,3 +19,11 @@ target_include_directories(mini_db PRIVATE src)
 # ---------------------------------------------------------------------------
 add_executable(parser_demo tools/parser_demo.cpp src/parser/parser.cpp)
 target_include_directories(parser_demo PRIVATE src)
+
+# ---------------------------------------------------------------------------
+# lexer_demo: a driver for the integrated LEXER -> PARSER front-end. It runs
+# raw SQL text through the real Lexer and then the Parser, so it needs both
+# of their sources.
+# ---------------------------------------------------------------------------
+add_executable(lexer_demo tools/lexer_demo.cpp src/lexer/lexer.cpp src/parser/parser.cpp)
+target_include_directories(lexer_demo PRIVATE src)
