@@ -12,13 +12,17 @@
 int main() {
     std::string line;
 
-    // TODO: create the Storage and Executor here, before the loop, so they live
-    // for the whole session and keep your tables between commands. Also call
-    // storage.loadAll("data") so tables saved in previous runs are available.
+    // The data directory where tables are persisted as .bin files. Create the
+    // Storage and Executor once, before the loop, so they live for the whole
+    // session. loadAll() brings back any tables saved in previous runs.
+    const std::string dataDir = "data";
+    Storage  storage;
+    storage.loadAll(dataDir);
+    Executor executor(storage, dataDir);
 
     while (true) {
         // Print the prompt and read one line of input from the user.
-        std::cout << "db> ";
+        std::cout << "mini_db> ";
         if (!std::getline(std::cin, line)) break;  // stop on Ctrl-D / end of input
 
         if (line.empty()) continue;  // ignore blank lines
@@ -28,18 +32,24 @@ int main() {
             std::cout << "Bye!\n";
             break;
         }
+        if (line == ".help") {
+            std::cout << "Commands: CREATE TABLE, INSERT, SELECT, DELETE, DROP TABLE, "
+                         "SHOW TABLES\nMeta: .help  .exit\n";
+            continue;
+        }
 
-        // TODO: wire up the pipeline — this is the heart of the program.
-        // Run the line through each stage in turn, then execute the result:
-        //
-        // Lexer  lexer(line);          // 1. text   -> tokens
-        // auto   tokens = lexer.tokenize();
-        // Parser parser(tokens);       // 2. tokens -> Statement
-        // auto   stmt   = parser.parse();
-        // executor.execute(stmt);      // 3. run the Statement
-        //
-        // Wrap this in a try/catch so a bad query prints an error instead of
-        // crashing the whole program.
+        // The pipeline: text -> tokens -> Statement -> action. Any stage may
+        // throw on bad input; the try/catch turns that into a printed error
+        // instead of crashing the REPL, so the loop keeps going.
+        try {
+            Lexer  lexer(line);                 // 1. text   -> tokens
+            std::vector<Token> tokens = lexer.tokenize();
+            Parser parser(tokens);              // 2. tokens -> Statement
+            Statement stmt = parser.parse();
+            executor.execute(stmt);             // 3. run the Statement
+        } catch (const std::exception& e) {
+            std::cout << "Error: " << e.what() << "\n";
+        }
     }
 
     return 0;
