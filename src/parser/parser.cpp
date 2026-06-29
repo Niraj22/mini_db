@@ -1,4 +1,5 @@
 #include "parser.h"
+#include <stdexcept>
 
 // The Parser is the second stage. It takes the flat list of tokens from the
 // Lexer and figures out the *meaning*: which command this is and what its
@@ -12,28 +13,38 @@ Parser::Parser(const std::vector<Token>& tokens) : m_tokens(tokens), m_pos(0) {}
 // this is (CREATE, INSERT, SELECT, ...) and hand off to the matching helper.
 // If the first token isn't a command keyword, that's a syntax error.
 Statement Parser::parse() {
-    // TODO: implement — dispatch to parseCreate, parseInsert, etc.
-    return {};
+    switch (current().type) {
+        case TokenType::CREATE: advance(); return parseCreate();
+        case TokenType::DROP:   advance(); return parseDrop();
+        case TokenType::INSERT: advance(); return parseInsert();
+        case TokenType::SELECT: advance(); return parseSelect();
+        case TokenType::DELETE: advance(); return parseDelete();
+        case TokenType::SHOW:   advance(); return parseShow();
+        default:
+            throw std::runtime_error(
+                "expected a command keyword (CREATE, INSERT, SELECT, DELETE, "
+                "DROP, SHOW), got '" + current().value + "'");
+    }
 }
 
 // Return the token the cursor is currently pointing at (without consuming it).
 Token& Parser::current() {
-    // TODO: implement
     return m_tokens[m_pos];
 }
 
 // Return the current token and move the cursor forward by one. This is how we
-// consume tokens as we recognise them.
+// consume tokens as we recognise them. We never step past END_OF_INPUT so the
+// cursor always points at a valid token.
 Token& Parser::advance() {
-    // TODO: implement
-    return m_tokens[m_pos];
+    Token& tok = m_tokens[m_pos];
+    if (!check(TokenType::END_OF_INPUT)) m_pos++;
+    return tok;
 }
 
 // A quick yes/no test: is the current token of this type? Used to peek before
 // deciding what to do (e.g. "is there a WHERE clause next?").
 bool Parser::check(TokenType t) const {
-    // TODO: implement
-    return false;
+    return m_tokens[m_pos].type == t;
 }
 
 // Like check(), but stricter: we *require* the current token to be type t.
@@ -41,50 +52,154 @@ bool Parser::check(TokenType t) const {
 // throw an error with the given message. Use this for tokens that must appear
 // (e.g. the '(' after a table name in CREATE TABLE).
 Token& Parser::expect(TokenType t, const std::string& msg) {
-    // TODO: implement
-    return m_tokens[m_pos];
+    if (!check(t)) {
+        throw std::runtime_error(msg + " (got '" + current().value + "')");
+    }
+    return advance();
 }
 
 // Parse:  CREATE TABLE <name> (<col> <TYPE>, <col> <TYPE>, ...)
 // Read the table name, then the parenthesised list of column definitions,
 // filling stmt.tableName and stmt.columns.
 Statement Parser::parseCreate() {
-    // TODO: implement
-    return {};
+    Statement stmt;
+    stmt.kind = StatementKind::CREATE_TABLE;
+
+    expect(TokenType::TABLE, "expected TABLE after CREATE");
+    stmt.tableName = expect(TokenType::IDENT, "expected table name").value;
+    expect(TokenType::LPAREN, "expected '(' before column list");
+
+    // Read one or more "<name> <TYPE>" pairs separated by commas.
+    while (true) {
+        ColumnDef col;
+        col.name = expect(TokenType::IDENT, "expected column name").value;
+
+        if (check(TokenType::TYPE_INT)) {
+            col.type = "INT";
+            advance();
+        } else if (check(TokenType::TYPE_TEXT)) {
+            col.type = "TEXT";
+            advance();
+        } else {
+            throw std::runtime_error(
+                "expected column type INT or TEXT (got '" + current().value + "')");
+        }
+        stmt.columns.push_back(col);
+
+        if (check(TokenType::COMMA)) { advance(); continue; }
+        break;
+    }
+
+    expect(TokenType::RPAREN, "expected ')' after column list");
+    return stmt;
 }
 
 // Parse:  DROP TABLE <name>
 // Just read the table name into stmt.tableName.
 Statement Parser::parseDrop() {
-    // TODO: implement
-    return {};
+    Statement stmt;
+    stmt.kind = StatementKind::DROP_TABLE;
+
+    expect(TokenType::TABLE, "expected TABLE after DROP");
+    stmt.tableName = expect(TokenType::IDENT, "expected table name").value;
+    return stmt;
 }
 
 // Parse:  INSERT INTO <name> VALUES (<v1>, <v2>, ...)
 // Read the table name and the parenthesised list of values into stmt.values.
 Statement Parser::parseInsert() {
-    // TODO: implement
-    return {};
+    Statement stmt;
+    stmt.kind = StatementKind::INSERT;
+
+    expect(TokenType::INTO, "expected INTO after INSERT");
+    stmt.tableName = expect(TokenType::IDENT, "expected table name").value;
+    expect(TokenType::VALUES, "expected VALUES");
+    expect(TokenType::LPAREN, "expected '(' before value list");
+
+    // Read one or more literal values separated by commas.
+    while (true) {
+        if (check(TokenType::INT_LITERAL) || check(TokenType::TEXT_LITERAL)) {
+            stmt.values.push_back(current().value);
+            advance();
+        } else {
+            throw std::runtime_error(
+                "expected a value (number or 'text'), got '" + current().value + "'");
+        }
+
+        if (check(TokenType::COMMA)) { advance(); continue; }
+        break;
+    }
+
+    expect(TokenType::RPAREN, "expected ')' after value list");
+    return stmt;
 }
 
 // Parse:  SELECT * FROM <name> [WHERE <col> <op> <value>]
 // Read the table name; if a WHERE keyword follows, set stmt.hasWhere and fill
 // stmt.where with the column, operator and value.
 Statement Parser::parseSelect() {
-    // TODO: implement
-    return {};
+    Statement stmt;
+    stmt.kind = StatementKind::SELECT;
+
+    expect(TokenType::STAR, "expected '*' after SELECT");
+    expect(TokenType::FROM, "expected FROM");
+    stmt.tableName = expect(TokenType::IDENT, "expected table name").value;
+
+    if (check(TokenType::WHERE)) {
+        advance();
+        stmt.hasWhere = true;
+        stmt.where = parseCondition();
+    }
+    return stmt;
 }
 
 // Parse:  DELETE FROM <name> WHERE <col> <op> <value>
 // Read the table name and the WHERE condition into stmt.where.
 Statement Parser::parseDelete() {
-    // TODO: implement
-    return {};
+    Statement stmt;
+    stmt.kind = StatementKind::DELETE;
+
+    expect(TokenType::FROM, "expected FROM after DELETE");
+    stmt.tableName = expect(TokenType::IDENT, "expected table name").value;
+    expect(TokenType::WHERE, "DELETE requires a WHERE clause");
+    stmt.hasWhere = true;
+    stmt.where = parseCondition();
+    return stmt;
 }
 
 // Parse:  SHOW TABLES
 // No extra parts to read — just produce a SHOW_TABLES statement.
 Statement Parser::parseShow() {
-    // TODO: implement
-    return {};
+    Statement stmt;
+    stmt.kind = StatementKind::SHOW_TABLES;
+
+    expect(TokenType::TABLES, "expected TABLES after SHOW");
+    return stmt;
+}
+
+// Parse a single WHERE condition: <column> <op> <value>.
+// The operator is one of = != < > and the value is a literal.
+Condition Parser::parseCondition() {
+    Condition cond;
+    cond.column = expect(TokenType::IDENT, "expected column name in WHERE").value;
+
+    switch (current().type) {
+        case TokenType::EQ:  cond.op = "=";  break;
+        case TokenType::NEQ: cond.op = "!="; break;
+        case TokenType::LT:  cond.op = "<";  break;
+        case TokenType::GT:  cond.op = ">";  break;
+        default:
+            throw std::runtime_error(
+                "expected a comparison operator (= != < >), got '" + current().value + "'");
+    }
+    advance();
+
+    if (check(TokenType::INT_LITERAL) || check(TokenType::TEXT_LITERAL)) {
+        cond.value = current().value;
+        advance();
+    } else {
+        throw std::runtime_error(
+            "expected a value after the operator, got '" + current().value + "'");
+    }
+    return cond;
 }

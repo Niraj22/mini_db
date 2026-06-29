@@ -90,4 +90,9 @@ private:
     /// Parse a SHOW TABLES statement (after the SHOW keyword).
     /// @return  A Statement with kind SHOW_TABLES.
     Statement parseShow();
+
+    /// Parse a WHERE condition: <column> <op> <value>.
+    /// @return  A Condition with the column name, operator and value filled in.
+    /// @throws  std::runtime_error on a malformed condition.
+    Condition parseCondition();
 };
