@@ -27,3 +27,11 @@ target_include_directories(parser_demo PRIVATE src)
 # ---------------------------------------------------------------------------
 add_executable(lexer_demo tools/lexer_demo.cpp src/lexer/lexer.cpp src/parser/parser.cpp)
 target_include_directories(lexer_demo PRIVATE src)
+
+# ---------------------------------------------------------------------------
+# storage_demo: a driver that exercises the STORAGE layer on its own. It builds
+# Tables by hand and runs them through Storage's in-memory and (later) on-disk
+# functions, so it only needs the storage source.
+# ---------------------------------------------------------------------------
+add_executable(storage_demo tools/storage_demo.cpp src/storage/storage.cpp)
+target_include_directories(storage_demo PRIVATE src)
