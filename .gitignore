@@ -20,8 +20,11 @@ install_manifest.txt
 compile_commands.json   # keep if you use clangd; delete this line if so
 
 # ── Database / persistence files ──────────────────────────────
-data/*.bin              # saved table files — recreated at runtime
-!data/.gitkeep          # but keep the empty folder in git
+# saved table files, recreated at runtime (.gitignore has no inline
+# comments — the pattern must be on its own line to take effect)
+data/*.bin
+# but keep the empty folder in git
+!data/.gitkeep
 
 # ── macOS ─────────────────────────────────────────────────────
 .DS_Store
