@@ -22,6 +22,7 @@ void Executor::execute(const Statement& stmt) {
         case StatementKind::DROP_TABLE:   execDropTable(stmt);   break;
         case StatementKind::INSERT:       execInsert(stmt);      break;
         case StatementKind::SELECT:       execSelect(stmt);      break;
+        case StatementKind::UPDATE:       execUpdate(stmt);      break;
         case StatementKind::DELETE:       execDelete(stmt);      break;
         case StatementKind::SHOW_TABLES:  execShowTables();      break;
     }
@@ -101,6 +102,47 @@ void Executor::execSelect(const Statement& stmt) {
 
 // DELETE: find the table and remove every row where matchesWhere() is true,
 // then save the table. Error if the table doesn't exist.
+// UPDATE: overwrite the named columns on every row that matches the WHERE (or
+// every row if there's no WHERE), then persist. Mirrors DELETE's row scan but
+// edits cells in place instead of dropping rows.
+void Executor::execUpdate(const Statement& stmt) {
+    Table* table = m_storage.getTable(stmt.tableName);
+    if (table == nullptr) {
+        std::cout << "Error: no such table '" << stmt.tableName << "'\n";
+        return;
+    }
+
+    // Resolve each SET column to its index up front, so a bad column name fails
+    // before we change anything (no half-applied update).
+    std::vector<size_t> targets;
+    for (const Assignment& a : stmt.assignments) {
+        size_t idx = table->columns.size();
+        for (size_t i = 0; i < table->columns.size(); ++i) {
+            if (table->columns[i].name == a.column) { idx = i; break; }
+        }
+        if (idx == table->columns.size()) {
+            std::cout << "Error: no such column '" << a.column << "'\n";
+            return;
+        }
+        targets.push_back(idx);
+    }
+
+    // Apply the assignments to every matching row.
+    size_t updated = 0;
+    for (Row& row : table->rows) {
+        if (stmt.hasWhere && !matchesWhere(row, *table, stmt.where)) {
+            continue;
+        }
+        for (size_t k = 0; k < stmt.assignments.size(); ++k) {
+            row[targets[k]] = stmt.assignments[k].value;
+        }
+        ++updated;
+    }
+
+    m_storage.saveTable(*table, m_dataDir);
+    std::cout << updated << " row(s) updated\n";
+}
+
 void Executor::execDelete(const Statement& stmt) {
     Table* table = m_storage.getTable(stmt.tableName);
     if (table == nullptr) {
