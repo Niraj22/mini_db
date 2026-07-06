@@ -8,6 +8,7 @@ enum class StatementKind {
     DROP_TABLE,
     INSERT,
     SELECT,
+    UPDATE,
     DELETE,
     SHOW_TABLES
 };
@@ -23,11 +24,17 @@ struct Condition {
     std::string value;
 };
 
+struct Assignment {
+    std::string column;
+    std::string value;
+};
+
 struct Statement {
     StatementKind            kind;
     std::string              tableName;
-    std::vector<ColumnDef>   columns;   // CREATE TABLE
-    std::vector<std::string> values;    // INSERT
+    std::vector<ColumnDef>   columns;       // CREATE TABLE
+    std::vector<std::string> values;        // INSERT
+    std::vector<Assignment>  assignments;   // UPDATE ... SET
     bool                     hasWhere = false;
     Condition                where;
 };
@@ -82,6 +89,10 @@ private:
     /// Parse a SELECT statement, including an optional WHERE clause.
     /// @return  A Statement with kind SELECT.
     Statement parseSelect();
+
+    /// Parse an UPDATE ... SET statement, including an optional WHERE clause.
+    /// @return  A Statement with kind UPDATE.
+    Statement parseUpdate();
 
     /// Parse a DELETE statement, including an optional WHERE clause.
     /// @return  A Statement with kind DELETE.

@@ -6,6 +6,7 @@ enum class TokenType {
     // Keywords
     CREATE, DROP, INSERT, INTO, VALUES,
     SELECT, FROM, WHERE, DELETE, SHOW, TABLES, TABLE,
+    UPDATE, SET,
 
     // Types
     TYPE_INT, TYPE_TEXT,

@@ -22,6 +22,7 @@ const std::unordered_map<std::string, TokenType>& keywords() {
         {"FROM",   TokenType::FROM},   {"WHERE",  TokenType::WHERE},
         {"DELETE", TokenType::DELETE}, {"SHOW",   TokenType::SHOW},
         {"TABLES", TokenType::TABLES}, {"TABLE",  TokenType::TABLE},
+        {"UPDATE", TokenType::UPDATE}, {"SET",    TokenType::SET},
         {"INT",    TokenType::TYPE_INT},
         {"TEXT",   TokenType::TYPE_TEXT},
     };

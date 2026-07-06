@@ -18,12 +18,13 @@ Statement Parser::parse() {
         case TokenType::DROP:   advance(); return parseDrop();
         case TokenType::INSERT: advance(); return parseInsert();
         case TokenType::SELECT: advance(); return parseSelect();
+        case TokenType::UPDATE: advance(); return parseUpdate();
         case TokenType::DELETE: advance(); return parseDelete();
         case TokenType::SHOW:   advance(); return parseShow();
         default:
             throw std::runtime_error(
-                "expected a command keyword (CREATE, INSERT, SELECT, DELETE, "
-                "DROP, SHOW), got '" + current().value + "'");
+                "expected a command keyword (CREATE, INSERT, SELECT, UPDATE, "
+                "DELETE, DROP, SHOW), got '" + current().value + "'");
     }
 }
 
@@ -145,6 +146,44 @@ Statement Parser::parseSelect() {
     expect(TokenType::FROM, "expected FROM");
     stmt.tableName = expect(TokenType::IDENT, "expected table name").value;
 
+    if (check(TokenType::WHERE)) {
+        advance();
+        stmt.hasWhere = true;
+        stmt.where = parseCondition();
+    }
+    return stmt;
+}
+
+// Parse:  UPDATE <name> SET <col> = <value> [, <col> = <value> ...] [WHERE ...]
+// Read the table name, then one or more comma-separated column=value pairs into
+// stmt.assignments. A WHERE clause is optional; without it, every row is updated.
+Statement Parser::parseUpdate() {
+    Statement stmt;
+    stmt.kind = StatementKind::UPDATE;
+
+    stmt.tableName = expect(TokenType::IDENT, "expected table name after UPDATE").value;
+    expect(TokenType::SET, "expected SET after table name");
+
+    // Read one or more "<column> = <value>" assignments separated by commas.
+    while (true) {
+        Assignment a;
+        a.column = expect(TokenType::IDENT, "expected column name in SET").value;
+        expect(TokenType::EQ, "expected '=' after column name in SET");
+
+        if (check(TokenType::INT_LITERAL) || check(TokenType::TEXT_LITERAL)) {
+            a.value = current().value;
+            advance();
+        } else {
+            throw std::runtime_error(
+                "expected a value (number or 'text') in SET, got '" + current().value + "'");
+        }
+        stmt.assignments.push_back(a);
+
+        if (check(TokenType::COMMA)) { advance(); continue; }
+        break;
+    }
+
+    // Optional WHERE: if absent, the executor updates all rows.
     if (check(TokenType::WHERE)) {
         advance();
         stmt.hasWhere = true;

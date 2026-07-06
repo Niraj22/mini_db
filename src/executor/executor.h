@@ -34,6 +34,10 @@ private:
     /// @param stmt  Statement of kind SELECT.
     void execSelect     (const Statement& stmt);
 
+    /// Handle UPDATE: overwrite columns of matching rows and persist the table.
+    /// @param stmt  Statement of kind UPDATE.
+    void execUpdate     (const Statement& stmt);
+
     /// Handle DELETE: remove matching rows and persist the table.
     /// @param stmt  Statement of kind DELETE.
     void execDelete     (const Statement& stmt);

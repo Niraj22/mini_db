@@ -37,6 +37,8 @@ static const char* tokenName(TokenType t) {
         case TokenType::SHOW:          return "SHOW";
         case TokenType::TABLES:        return "TABLES";
         case TokenType::TABLE:         return "TABLE";
+        case TokenType::UPDATE:        return "UPDATE";
+        case TokenType::SET:           return "SET";
         case TokenType::TYPE_INT:      return "TYPE_INT";
         case TokenType::TYPE_TEXT:     return "TYPE_TEXT";
         case TokenType::EQ:            return "EQ";
@@ -73,6 +75,7 @@ static const char* kindName(StatementKind k) {
         case StatementKind::DROP_TABLE:   return "DROP_TABLE";
         case StatementKind::INSERT:       return "INSERT";
         case StatementKind::SELECT:       return "SELECT";
+        case StatementKind::UPDATE:       return "UPDATE";
         case StatementKind::DELETE:       return "DELETE";
         case StatementKind::SHOW_TABLES:  return "SHOW_TABLES";
     }
